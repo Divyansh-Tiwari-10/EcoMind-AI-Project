@@ -13,7 +13,6 @@
   <link rel="stylesheet" href="redesign.css">
   <link rel="stylesheet" href="storefront.css">
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -58,7 +57,7 @@
             <p class="privacy-note"><span>⌑</span> Your photo stays in this browser and is not uploaded.</p>
           </div>
         </div>
-        <div class="model-note"><span class="info-icon">i</span><span><strong>How the vision check works</strong> — <span id="object-guard-status">Loading the electronics and object checks…</span> The trained classifier covers 13 device and e-waste classes; a tablet can be selected for tailored advice, but is not yet a separate trained class. <span id="model-metrics">Loading held-out benchmark…</span> Results are a visual estimate; confirm the item before acting.</span></div>
+        <div class="model-note"><span class="info-icon">i</span><span><strong>How the vision check works</strong> — Every image goes directly to the electronics classifier, which covers 13 device and e-waste classes; a tablet can be selected for tailored advice, but is not yet a separate trained class. <span id="model-metrics">Loading held-out benchmark…</span> Results are a visual estimate; confirm the item before acting.</span></div>
       </section>
 
       <section class="results hidden" id="results" aria-live="polite">
