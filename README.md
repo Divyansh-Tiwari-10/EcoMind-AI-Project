@@ -4,7 +4,7 @@ EcoMind helps identify common electronics and plan repair, reuse, or safe recycl
 
 ## Run the app
 
-The public site is deployed at [https://divyansh-tiwari-10.github.io/EcoMind-AI/](https://divyansh-tiwari-10.github.io/EcoMind-AI/) after GitHub Pages is enabled and the Pages workflow finishes.
+The public site is published from the `main` branch root at [https://divyansh-tiwari-10.github.io/EcoMind-AI/](https://divyansh-tiwari-10.github.io/EcoMind-AI/). The `.nojekyll` file tells GitHub Pages to serve the static app files directly.
 
 For local use on Windows, double-click [`start_ecomind.bat`](start_ecomind.bat). It starts the local server and opens the website automatically. The server tries ports 8000, 8001, 8080, 8081, then 8765, so use the URL printed in the terminal if port 8000 is busy. Keep the terminal window open while using the app; press **Ctrl+C** in it to stop the server.
 
