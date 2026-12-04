@@ -89,7 +89,7 @@ def split_by_class(data_roots):
     }
 
 
-def make_dataset(rows, training=False):
+def make_dataset(rows, training=False, class_weights=None):
     paths = [r[0] for r in rows]
     labels = [r[1] for r in rows]
     ds = tf.data.Dataset.from_tensor_slices((paths, labels))
@@ -106,6 +106,8 @@ def make_dataset(rows, training=False):
             image = tf.image.random_flip_left_right(image, seed=SEED)
             image = tf.image.random_brightness(image, max_delta=12.0, seed=SEED)
             image = tf.image.random_contrast(image, lower=.85, upper=1.15, seed=SEED)
+        if class_weights is not None:
+            return image, label, tf.gather(class_weights, label)
         return image, label
 
     ds = ds.map(load, num_parallel_calls=tf.data.AUTOTUNE)
@@ -131,6 +133,8 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("model"))
     parser.add_argument("--head-epochs", type=int, default=10)
     parser.add_argument("--fine-tune-epochs", type=int, default=5)
+    parser.add_argument("--class-balance", type=float, default=0.0, help="Weight rare classes by inverse frequency raised to this power (0 disables weighting)")
+    parser.add_argument("--initial-model", type=Path, help="Continue training from a compatible saved EcoMind Keras model")
     args = parser.parse_args()
     tf.keras.utils.set_random_seed(SEED)
     args.output.mkdir(parents=True, exist_ok=True)
@@ -138,24 +142,37 @@ def main():
     print(f"Classes: {classes}")
     print(f"Original images: {sum(counts.values())}; train {len(train_rows)}, validation {len(val_rows)}, test {len(test_rows)}")
 
-    base = tf.keras.applications.MobileNetV2(input_shape=(*IMAGE_SIZE, 3), include_top=False, weights="imagenet")
-    base.trainable = False
-    inputs = tf.keras.Input(shape=(*IMAGE_SIZE, 3), name="image")
-    x = tf.keras.applications.mobilenet_v2.preprocess_input(inputs)
-    x = base(x, training=False)
-    x = tf.keras.layers.GlobalAveragePooling2D()(x)
-    x = tf.keras.layers.Dropout(.3)(x)
-    outputs = tf.keras.layers.Dense(len(classes), activation="softmax", name="device_probabilities")(x)
-    model = tf.keras.Model(inputs, outputs, name="ecomind_electronics")
-    train_ds = make_dataset(train_rows, training=True)
+    if args.initial_model:
+        model = tf.keras.models.load_model(args.initial_model, compile=False)
+        base = model.get_layer("mobilenetv2_1.00_192")
+        if model.output_shape[-1] != len(classes):
+            raise SystemExit("Initial model output classes do not match the current dataset")
+    else:
+        base = tf.keras.applications.MobileNetV2(input_shape=(*IMAGE_SIZE, 3), include_top=False, weights="imagenet")
+        base.trainable = False
+        inputs = tf.keras.Input(shape=(*IMAGE_SIZE, 3), name="image")
+        x = tf.keras.applications.mobilenet_v2.preprocess_input(inputs)
+        x = base(x, training=False)
+        x = tf.keras.layers.GlobalAveragePooling2D()(x)
+        x = tf.keras.layers.Dropout(.3)(x)
+        outputs = tf.keras.layers.Dense(len(classes), activation="softmax", name="device_probabilities")(x)
+        model = tf.keras.Model(inputs, outputs, name="ecomind_electronics")
+    train_counts = np.bincount([label for _, label in train_rows], minlength=len(classes))
+    class_weights = None
+    if args.class_balance > 0:
+        class_weights = (len(train_rows) / (len(classes) * train_counts)) ** args.class_balance
+        class_weights = class_weights / class_weights.mean()
+        class_weights = tf.constant(class_weights, dtype=tf.float32)
+    train_ds = make_dataset(train_rows, training=True, class_weights=class_weights)
     val_ds = make_dataset(val_rows)
     test_ds = make_dataset(test_rows)
     callbacks = [
         tf.keras.callbacks.EarlyStopping(monitor="val_accuracy", patience=3, restore_best_weights=True),
         tf.keras.callbacks.ModelCheckpoint(args.output / "best.keras", monitor="val_accuracy", save_best_only=True),
     ]
-    model.compile(optimizer=tf.keras.optimizers.Adam(1e-3), loss="sparse_categorical_crossentropy", metrics=["accuracy"])
-    model.fit(train_ds, validation_data=val_ds, epochs=args.head_epochs, callbacks=callbacks, shuffle=False)
+    if not args.initial_model:
+        model.compile(optimizer=tf.keras.optimizers.Adam(1e-3), loss="sparse_categorical_crossentropy", metrics=["accuracy"])
+        model.fit(train_ds, validation_data=val_ds, epochs=args.head_epochs, callbacks=callbacks, shuffle=False)
 
     # Fine-tune the top feature layers at a much smaller learning rate.
     base.trainable = True
@@ -191,10 +208,13 @@ def main():
         if accepted.any() and np.mean(val_pred[accepted] == np.asarray(val_true)[accepted]) >= .80:
             threshold = float(candidate)
             break
+    val_accepted = val_conf >= threshold
     accepted = probs.max(axis=1) >= threshold
     report = {
         "dataset": "Electronic Accessories Classification Dataset and E-Tadweer Image Dataset; original images only",
         "seed": SEED,
+        "class_balance_exponent": args.class_balance,
+        "continued_from_existing_model": bool(args.initial_model),
         "image_size": list(IMAGE_SIZE),
         "classes": classes,
         "source_counts": counts,
@@ -206,7 +226,8 @@ def main():
         "test_per_class": per_class,
         "minimum_confidence": threshold,
         "confidence_target_accuracy": .80,
-        "validation_coverage_at_threshold": float(accepted.mean()),
+        "validation_coverage_at_threshold": float(val_accepted.mean()),
+        "test_coverage_at_threshold": float(accepted.mean()),
         "accepted_test_accuracy_at_threshold": float(np.mean(predicted[accepted] == np.asarray(y_true)[accepted])) if accepted.any() else None,
     }
     model.save(args.output / "electronics.keras")

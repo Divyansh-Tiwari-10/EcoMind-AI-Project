@@ -15,9 +15,15 @@ Python packages and an API key are not needed to run the app. TensorFlow.js and 
 
 The app fine-tunes an ImageNet-pretrained MobileNetV2 on 13 electronics and e-waste classes: battery, cable, charger, game controller, headphones, keyboard, laptop, monitor, mouse, PCB, smartphone, smartwatch, and speaker. It shows the most likely classes and abstains with “Not sure yet” below the confidence threshold measured on validation data. Confirm or correct the item before using the plan.
 
-The training script makes deterministic, class-stratified splits from original images: 70% train, 15% validation, and 15% test. It excludes pre-augmented copies. The reported test score is calculated on 1,520 unique held-out photos after removing 23 exact duplicates that appeared across the original splits. The script now hashes and removes exact duplicates before future splits. It reports test accuracy, macro F1, per-class precision/recall, a confusion matrix, and confidence-threshold coverage in `model/training-report.json`.
+## Get a useful action plan
 
-Current held-out results: **94.7% top-1 accuracy** and **93.0% macro F1**. Recall was 93.9% for smartphones, 98.7% for mice, and 94.9% for headphones (including earphones) in this test split.
+After the scan, tell the app what is wrong, what you have already tried, and whether you see warning signs. It gives item-specific checks for common power, charging, pairing, display, sound, performance, and battery-drain problems, then explains the next option if those checks do not help. For example, it starts a charging issue with a compatible cable and known-good outlet check, and explains what to compare in a repair quote only if the basic checks fail. It also includes device handoff and data-erasure guidance. The plan is deterministic local guidance; it is not a live repair diagnosis or a verified local service directory.
+
+If the predicted item is wrong, choose the correct class and select **Use this item type**. You can then download that confirmed photo as a labeled training example. This is opt-in: the photo is not uploaded. Add only examples you have correctly labeled to the corresponding class folder when you next train the model.
+
+The training script makes deterministic, class-stratified splits from original images: 70% train, 15% validation, and 15% test. It excludes pre-augmented copies and removes exact duplicate or ambiguous images before splitting. It reports test accuracy, macro F1, per-class precision/recall, a confusion matrix, and confidence-threshold coverage in `model/training-report.json`. `--class-balance 0.5` moderately increases the training influence of classes with fewer examples, and `--initial-model model/electronics.keras` fine-tunes an existing EcoMind model instead of downloading ImageNet weights again. Keep the same held-out benchmark when comparing models; only replace the shipped model if the comparison supports it.
+
+Current held-out results: **96.3% top-1 accuracy** and **95.2% macro F1** on 1,530 held-out photos. Recall was 96.9% for smartphones, 100% for mice, 96.7% for headphones (including earphones), and 96.4% for laptops in this split. On this same split, the previous model scored 96.1% accuracy and 95.1% macro F1. These are benchmark results; they do not guarantee a correct label for every real-world photo.
 
 ## Re-train
 
@@ -28,6 +34,12 @@ python -m venv .venv
 .venv\Scripts\activate
 python -m pip install -r requirements-training.txt
 python train_model.py --data "PATH\Electronic Accessories...\Original" "PATH\E-Tadweer Image Dataset (ETID)" --output model
+```
+
+To continue from the included model using moderate class balancing (for example, to add your own accurately labeled examples):
+
+```powershell
+python train_model.py --data "PATH\Electronic Accessories...\Original" "PATH\E-Tadweer Image Dataset (ETID)" --output model --initial-model model\electronics.keras --head-epochs 0 --fine-tune-epochs 8 --class-balance 0.5
 ```
 
 To regenerate the browser model after training, install TensorFlow.js conversion dependencies and run:
