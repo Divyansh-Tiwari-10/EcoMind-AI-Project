@@ -9,7 +9,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo Starting EcoMind AI at http://127.0.0.1:8000
+echo Starting EcoMind AI. Your browser will open when the server is ready.
 echo Keep this window open while using the website. Press Ctrl+C to stop.
 python -u server.py
 pause

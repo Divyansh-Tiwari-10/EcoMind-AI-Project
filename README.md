@@ -4,7 +4,7 @@ EcoMind helps identify common electronics and plan repair, reuse, or safe recycl
 
 ## Run the app
 
-On Windows, double-click [`start_ecomind.bat`](start_ecomind.bat), then open `http://127.0.0.1:8000` in your browser. Keep the terminal window open while using the app; press **Ctrl+C** in it to stop the server.
+On Windows, double-click [`start_ecomind.bat`](start_ecomind.bat). It starts the local server and opens the website automatically. The server tries ports 8000, 8001, 8080, 8081, then 8765, so use the URL printed in the terminal if port 8000 is busy. Keep the terminal window open while using the app; press **Ctrl+C** in it to stop the server.
 
 You can also open a terminal in this folder and run `python server.py`. Allow camera access when you choose **Open camera**. The camera requires localhost or HTTPS.
 
