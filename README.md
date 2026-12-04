@@ -17,7 +17,7 @@ The app fine-tunes an ImageNet-pretrained MobileNetV2 on 13 electronics and e-wa
 
 ## Get a useful action plan
 
-After the scan, tell the app what is wrong, what you have already tried, and whether you see warning signs. It gives item-specific checks for common power, charging, pairing, display, sound, performance, and battery-drain problems, then explains the next option if those checks do not help. For example, it starts a charging issue with a compatible cable and known-good outlet check, and explains what to compare in a repair quote only if the basic checks fail. It also includes device handoff and data-erasure guidance. The plan is deterministic local guidance; it is not a live repair diagnosis or a verified local service directory.
+Open **Repair & Care** from the sidebar for the full-size, step-by-step plan. After the scan, tell the app what is wrong, what you have already tried, and whether you see warning signs. It gives item-specific checks for common power, charging, pairing, display, sound, performance, and battery-drain problems, then explains the next option if those checks do not help. The plan has progress tracking, a repair-versus-replacement cost comparison, a copyable support summary, and expandable guides for data safety, battery warnings, and repair decisions. The guidance is generated locally from rules; it is not a live repair diagnosis or a verified local service directory.
 
 If the predicted item is wrong, choose the correct class and select **Use this item type**. You can then download that confirmed photo as a labeled training example. This is opt-in: the photo is not uploaded. Add only examples you have correctly labeled to the corresponding class folder when you next train the model.
 
