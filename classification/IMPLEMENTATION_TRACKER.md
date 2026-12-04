@@ -65,4 +65,4 @@ This plan changes the classifier in place and keeps the current EcoMind website,
 
 ## Beginner-friendly immediate next action
 
-First download the two CC BY 4.0 Mendeley datasets listed in the inventory and extract them outside Git. The trainer needs their actual folder layout, so the next implementation step is to inspect those archives and build the manifest/cleaning pipeline. Do not start a 24-class training run until labels and class coverage have been checked.
+First obtain these two CC BY 4.0 Mendeley archives and extract them outside Git: **Electronic Accessories Classification Dataset** (retains game controller, monitor, speaker, and smartwatch examples needed by the existing 13-class model) and **ETID-v2** (14,055 images/23 classes; the official archive is 4.93 GB). Keep the extracted folders at `classification/dataset/raw/electronic_accessories/` and `classification/dataset/raw/etid_v2/`, or provide their local paths. The next implementation step is to inspect the actual folder layout and README files, then build the manifest/cleaning pipeline. Do not start a 24-class training run until labels and class coverage have been checked.
