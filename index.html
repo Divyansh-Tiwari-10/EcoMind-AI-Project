@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8f5">
+  <title>EcoMind AI — E-waste, handled better</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="features.css">
+  <link rel="stylesheet" href="redesign.css">
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#home" aria-label="EcoMind home"><span class="brand-mark">e</span><span>ecomind<span class="brand-dot">.</span></span></a>
+      <div class="workspace-label">PERSONAL WORKSPACE</div>
+      <nav aria-label="Main navigation">
+        <a class="nav-link active" href="#home"><span class="nav-icon">◈</span>Overview</a>
+        <a class="nav-link" href="#scan"><span class="nav-icon">⌕</span>Identify an item</a>
+        <a class="nav-link" href="#inventory"><span class="nav-icon">▤</span>My device shelf <span class="nav-count" id="nav-count">0</span></a>
+      </nav>
+      <div class="side-note"><div class="leaf-icon">✳</div><strong>A little less waste.<br>A lot more value.</strong><p>Make a thoughtful next move for every device.</p></div>
+      <div class="profile"><div class="avatar">Y</div><div><strong>Your workspace</strong><small>Personal account</small></div><span class="dots">···</span></div>
+    </aside>
+
+    <main class="main" id="home">
+      <header class="topbar"><div class="breadcrumb">Workspace <span>/</span> Overview</div><div class="top-actions"><a href="#inventory" class="header-shelf" id="header-shelf" aria-label="My shelf: 0 items"><span class="header-shelf-icon">▤</span><span><small>MY SHELF</small><strong><b id="score">0</b> devices</strong></span><span class="score-ring"><b id="score-ring-value">0</b></span></a><span class="model-status"><i id="model-dot"></i><span id="model-status">Loading vision model…</span></span><div class="avatar small">Y</div></div></header>
+      <section class="welcome-row">
+        <div class="hero-copy"><p class="eyebrow">THE NEXT LIFE STARTS HERE <span class="eyebrow-dot">✳</span></p><h1>Your old tech<br>has a <em>next life.</em></h1><p class="intro">A smarter way to repair, rehome, and recycle the things that power your day.</p><div class="hero-cta"><a href="#scan" class="hero-action">Start with a scan <span>↗</span></a><span class="hero-caption">A better next step, one device at a time.</span></div><div class="hero-proof"><span><b>01</b> Identify</span><i></i><span><b>02</b> Get a plan</span><i></i><span><b>03</b> Keep it moving</span></div></div>
+        <div class="hero-visual" aria-label="Illustration of devices moving through a circular reuse loop"><div class="hero-grid"></div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-earth"><span>↻</span><small>GIVE IT<br>ANOTHER<br>ROUND</small></div><div class="orbit-chip chip-phone"><b>▯</b> PHONE</div><div class="orbit-chip chip-laptop"><b>▭</b> LAPTOP</div><div class="orbit-chip chip-battery"><b>ϟ</b> BATTERY</div><div class="orbit-chip chip-reuse"><b>✳</b> REUSE</div><div class="visual-caption"><span>✦</span> THE CIRCULAR WAY FORWARD</div></div>
+      </section>
+
+      <section class="scan-card" id="scan">
+        <div class="section-heading"><div><span class="step-tag">01 <i>·</i> IDENTIFY</span><h2>Let’s meet your device.</h2><p>Show us what you have. We’ll help you figure out what comes next.</p></div><span class="ai-pill"><span>✦</span> AI VISION</span></div>
+        <div class="scan-actions"><button class="camera-button" id="open-camera" type="button"><span class="camera-glyph">◉</span><span><strong>Open camera</strong><small>Live AI scan · stays on this device</small></span><span class="camera-arrow">→</span></button><button class="upload-button" id="choose-image" type="button"><span>↑</span> Upload a photo</button><span class="secure-camera">Camera works on localhost or HTTPS</span></div>
+        <div class="scan-grid">
+          <div class="upload-zone" id="drop-zone" tabindex="0" role="button" aria-label="Upload an image">
+            <input id="image-input" type="file" accept="image/*" hidden>
+            <div class="upload-empty" id="upload-empty"><div class="upload-symbol">↑</div><strong>Drop a photo here</strong><span>or <button class="text-button" id="browse-button" type="button">browse files</button></span><small>JPG, PNG or WEBP · Try one item at a time</small></div>
+            <div class="preview-wrap hidden" id="preview-wrap"><img id="preview-image" alt="Selected electronic item"><video id="camera-video" autoplay muted playsinline hidden></video><div class="live-overlay hidden" id="live-overlay"><div class="live-top"><span><i></i> LIVE AI SCAN</span><button id="close-camera" type="button" aria-label="Close camera">×</button></div><div class="scan-frame"><b></b><b></b><b></b><b></b><div class="scan-line"></div></div><div class="live-bottom"><small id="camera-hint">Center one electronic item in the frame</small><strong id="live-label">Finding the item…</strong></div><button class="capture-button" id="capture-camera" type="button"><span>◉</span> Capture &amp; review</button></div><button class="remove-image" id="remove-image" aria-label="Remove image" type="button">×</button><span class="preview-label" id="preview-label">YOUR PHOTO</span></div>
+          </div>
+          <div class="scan-controls">
+            <label class="field-label" for="condition">What is its current condition?</label>
+            <select id="condition" class="select-field"><option value="unknown">I’m not sure yet</option><option value="working">Working normally</option><option value="repairable">Damaged, may be repairable</option><option value="broken">Not working / badly damaged</option><option value="swollen">Battery looks swollen or damaged</option></select>
+            <div class="field-row"><div><label class="field-label" for="age">Approx. age</label><select id="age" class="select-field"><option value="unknown">Not sure</option><option value="0-2">Under 2 years</option><option value="2-5">2–5 years</option><option value="5+">Over 5 years</option></select></div><div><label class="field-label" for="goal">My priority</label><select id="goal" class="select-field"><option value="sustainability">Less waste</option><option value="save">Save money</option><option value="donate">Help someone</option><option value="convenience">Easy next step</option></select></div></div>
+            <button class="primary-button" id="analyze-button" type="button" disabled><span>✦</span> Analyze my item <span class="button-arrow">→</span></button>
+            <p class="privacy-note"><span>⌑</span> Your photo stays in this browser and is not uploaded.</p>
+          </div>
+        </div>
+        <div class="model-note"><span class="info-icon">i</span><span><strong>About this first look</strong> — Uses a pretrained MobileNet image model as a starting point. It recognizes common objects; it has not been fine-tuned on e-waste, so confirm the suggested item before acting.</span></div>
+      </section>
+
+      <section class="results hidden" id="results" aria-live="polite">
+        <div class="results-top"><div><span class="step-tag">02 <i>·</i> YOUR NEXT MOVE</span><h2 id="result-title">A first look</h2><p id="result-subtitle"></p></div><button class="ghost-button" id="new-scan" type="button">＋ New scan</button></div>
+        <div class="results-grid"><article class="prediction-card"><div class="card-topline"><span>VISION MODEL RESULT</span><span class="confidence-chip" id="confidence-chip">—</span></div><div class="confidence-track"><span id="confidence-bar"></span></div><div class="prediction-main"><div class="prediction-thumb"><img id="result-thumb" alt="Scanned item"></div><div><small>LIKELY ITEM</small><h3 id="prediction-name">—</h3><p id="prediction-evidence">Confirm this label before using the advice.</p></div></div><div class="alternatives-block"><span>OTHER VISUAL MATCHES</span><div id="alternatives" class="alternative-list"></div></div><label class="field-label" for="confirm-category">Confirm or correct the item type</label><select id="confirm-category" class="select-field"><option value="phone">Smartphone / tablet</option><option value="computer">Laptop / computer</option><option value="battery">Battery / power bank</option><option value="accessory">Charger / cable / accessory</option><option value="screen">Monitor / screen</option><option value="other">Other electronic item</option></select><button class="secondary-button" id="update-category" type="button">Update recommendation</button></article>
+          <article class="action-card"><div class="card-topline"><span>PERSONALIZED ACTION PLAN</span><span class="plan-star">✦</span></div><div id="safety-banner" class="safety-banner hidden"></div><h3 id="action-title">—</h3><p id="action-copy">—</p><ol id="action-steps"></ol><div class="checklist-title">YOUR HANDOFF CHECKLIST</div><div class="handoff-checklist" id="handoff-checklist"></div><div class="action-footer"><span>BASED ON YOUR CONDITION &amp; PRIORITY</span><button id="save-item" type="button" class="save-button">Save to my shelf <span>＋</span></button></div></article>
+        </div>
+        <p class="disclaimer">AI guidance is a starting point. A photo cannot confirm that a device works or reveal hidden damage. Follow local guidance and use a qualified repairer or authorized e-waste handler where appropriate.</p>
+      </section>
+
+      <section class="inventory-section" id="inventory"><div class="inventory-heading"><div><span class="step-tag">YOUR CIRCULAR JOURNEY</span><h2>My device shelf <span class="inventory-count" id="inventory-count">0</span></h2><p>Keep track of repair, reuse, and recycling decisions.</p></div><div class="inventory-tools"><select id="shelf-filter" class="filter-select" aria-label="Filter shelf"><option value="all">All items</option><option value="open">In progress</option><option value="done">Completed</option></select><button class="ghost-button" id="clear-shelf" type="button">Clear shelf</button></div></div><div class="shelf-summary" id="shelf-summary"></div><div id="inventory-list" class="inventory-list"><div class="empty-shelf"><div class="empty-icon">⌑</div><div><strong>Your shelf is ready.</strong><p>Scan an item and save its next step here.</p></div></div></div></section>
+      <footer><span class="brand-mini">e</span><span>EcoMind AI</span><span class="footer-sep">·</span><span>Thoughtful choices, one device at a time.</span><span class="footer-right">BUILT FOR CIRCULARITY <b>✳</b></span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <button class="coach-launcher" id="coach-launcher" type="button" aria-label="Open Eco Coach"><span>✦</span><b>Ask Eco Coach</b></button>
+  <aside class="coach-panel hidden" id="coach-panel" aria-label="Eco Coach"><div class="coach-header"><div class="coach-avatar">✳</div><div><strong>Eco Coach</strong><small>Personalized guidance · on this device</small></div><button id="close-coach" type="button" aria-label="Close Eco Coach">×</button></div><div class="coach-messages" id="coach-messages"><div class="coach-bubble coach-reply">Hi! I can help you think through repair, safe handling, data wipe, or reuse. Scan an item first for advice tailored to it.</div></div><div class="coach-suggestions"><button type="button" data-prompt="What should I do next?">What next?</button><button type="button" data-prompt="How do I protect my data?">Data safety</button></div><form id="coach-form" class="coach-form"><input id="coach-input" autocomplete="off" placeholder="Ask about your device…" aria-label="Ask Eco Coach"><button type="submit" aria-label="Send question">↑</button></form><div class="coach-footnote">Guidance uses local rules, not a human or live AI chat.</div></aside>
+</body>
+</html>
