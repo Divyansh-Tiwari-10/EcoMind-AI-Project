@@ -32,7 +32,7 @@ ALIASES = {
 }
 
 
-def split_by_class(data_roots, expected_classes):
+def split_by_class(data_roots, expected_classes, training_only_roots=()):
     grouped = {}
     for data_root in data_roots:
         for folder in data_root.iterdir():
@@ -89,9 +89,22 @@ def split_by_class(data_roots, expected_classes):
     rng = random.Random(SEED)
     for part in (train, validation, test):
         rng.shuffle(part)
+    training_only_count = 0
+    for data_root in training_only_roots:
+        for folder in data_root.iterdir():
+            if not folder.is_dir():
+                continue
+            key = folder.name.strip().lower().replace("_", " ")
+            canonical = ALIASES.get(key, folder.name.replace("-", " ").strip().title())
+            if canonical not in classes:
+                raise SystemExit(f"Training-only examples use unsupported class {folder.name!r} under {data_root}")
+            for path in sorted(p for p in folder.rglob("*") if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}):
+                train.append((str(path), classes.index(canonical)))
+                training_only_count += 1
     return classes, counts, train, validation, test, {
         "same_class_duplicates_removed": duplicate_removed,
         "cross_class_duplicate_images_removed": ambiguous_removed,
+        "training_only_examples": training_only_count,
     }
 
 
@@ -142,6 +155,7 @@ def main():
     parser.add_argument("--fine-tune-epochs", type=int, default=5)
     parser.add_argument("--class-balance", type=float, default=0.0, help="Weight rare classes by inverse frequency raised to this power (0 disables weighting)")
     parser.add_argument("--initial-model", type=Path, help="Continue training from a compatible saved EcoMind Keras model")
+    parser.add_argument("--training-only", type=Path, nargs="*", default=[], help="Labeled image roots added only to training; these examples never enter validation or test")
     parser.add_argument("--class-names", type=Path, default=Path("classification/class_names.json"), help="Canonical ordered class list")
     args = parser.parse_args()
     tf.keras.utils.set_random_seed(SEED)
@@ -154,7 +168,7 @@ def main():
     if not isinstance(image_size, list) or len(image_size) != 2 or any(not isinstance(side, int) or side < 1 for side in image_size):
         raise SystemExit(f"{args.class_names} must define imageSize as two positive integers")
     IMAGE_SIZE = tuple(image_size)
-    classes, counts, train_rows, val_rows, test_rows, duplicate_stats = split_by_class([p.resolve() for p in args.data], expected_classes)
+    classes, counts, train_rows, val_rows, test_rows, duplicate_stats = split_by_class([p.resolve() for p in args.data], expected_classes, [p.resolve() for p in args.training_only])
     print(f"Classes: {classes}")
     print(f"Original images: {sum(counts.values())}; train {len(train_rows)}, validation {len(val_rows)}, test {len(test_rows)}")
 
@@ -253,7 +267,7 @@ def main():
     val_accepted = val_conf >= threshold
     accepted = probs.max(axis=1) >= threshold
     report = {
-        "dataset": "Electronic Accessories Classification Dataset and E-Tadweer Image Dataset; original images only",
+        "dataset": "Electronic Accessories Classification Dataset and E-Tadweer Image Dataset; original images only, plus explicitly labeled training-only examples when supplied",
         "seed": SEED,
         "class_balance_exponent": args.class_balance,
         "continued_from_existing_model": bool(args.initial_model),

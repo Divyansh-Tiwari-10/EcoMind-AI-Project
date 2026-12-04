@@ -1,0 +1,22 @@
+{
+  "classes": [
+    "Battery",
+    "Cable",
+    "Charger",
+    "Game controller",
+    "Headphones",
+    "Keyboard",
+    "Laptop",
+    "Monitor",
+    "Mouse",
+    "Pcb",
+    "Smartphone",
+    "Smartwatch",
+    "Speaker"
+  ],
+  "minimumConfidence": 0.5,
+  "imageSize": [
+    192,
+    192
+  ]
+}

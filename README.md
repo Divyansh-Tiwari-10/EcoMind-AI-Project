@@ -4,10 +4,9 @@ EcoMind helps identify common electronics and plan repair, reuse, or safe recycl
 
 ## Run the app
 
-1. Open a terminal in this folder.
-2. Run `python server.py` (or `py server.py` on Windows).
-3. Open `http://127.0.0.1:8000`.
-4. Allow camera access when you choose **Open camera**. The camera requires localhost or HTTPS.
+On Windows, double-click [`start_ecomind.bat`](start_ecomind.bat), then open `http://127.0.0.1:8000` in your browser. Keep the terminal window open while using the app; press **Ctrl+C** in it to stop the server.
+
+You can also open a terminal in this folder and run `python server.py`. Allow camera access when you choose **Open camera**. The camera requires localhost or HTTPS.
 
 Python packages and an API key are not needed to run the app. TensorFlow.js and its browser runtime load from jsDelivr on first use; the trained model files are included under `model/tfjs/`.
 
@@ -25,7 +24,7 @@ If the predicted item is wrong, choose the correct class and select **Use this i
 
 The training script uses the ordered class list in `classification/class_names.json` and makes deterministic, class-stratified splits from original images: 70% train, 15% validation, and 15% test. It excludes pre-augmented copies and removes exact duplicate or ambiguous images before splitting. It reports test accuracy, macro F1, per-class precision/recall, a confusion matrix, and confidence-threshold coverage in `model/training-report.json`. `--class-balance 0.5` moderately increases the training influence of classes with fewer examples, and `--initial-model model/electronics.keras` fine-tunes an existing EcoMind model instead of downloading ImageNet weights again. The exporter and browser check that their class order matches the canonical list. Before adding a class, update the manifest and collect reviewed images for every active class.
 
-The checked-in report records **96.3% top-1 accuracy** and **95.2% macro F1** on a 1,530-image random holdout. It removes exact duplicates, but does not group near-duplicates or images by source/product before splitting. Treat these as the report's internal benchmark, not a verified estimate of real-world accuracy; re-evaluate on source/product-grouped data before using it as an accuracy claim. It covers 13 known classes only and contains no measured unknown-object false-acceptance score. Tablets are not a separate class, and earphones are merged with headphones.
+The bundled model now includes one user-confirmed, training-only mouse example and uses a weighted full-frame/center-crop ensemble so a small object is less likely to be overwhelmed by background or a person's face. That one correction is kept out of validation and test data. The current report records **96.8% top-1 accuracy** and **95.7% macro F1** on the same 1,530-image random holdout, a small improvement over the previous checkpoint. This targeted example is not enough to guarantee recognition of every mouse or make a broad real-world accuracy claim. The benchmark removes exact duplicates but does not group near-duplicates or images by source/product; re-evaluate on source/product-grouped data before treating it as representative. The model covers 13 known classes and has no measured unknown-object false-acceptance score. Tablets are not a separate class, and earphones are merged with headphones.
 
 ## Re-train
 
@@ -44,19 +43,22 @@ To continue from the included model using moderate class balancing (for example,
 python train_model.py --data "PATH\Electronic Accessories...\Original" "PATH\E-Tadweer Image Dataset (ETID)" --output model --initial-model model\electronics.keras --head-epochs 0 --fine-tune-epochs 8 --class-balance 0.5
 ```
 
+To add correctly labeled examples without letting them leak into validation or test metrics, pass their class-folder root with `--training-only "PATH\confirmed-examples"`.
+
 To regenerate the browser model after training, install TensorFlow.js conversion dependencies and run:
 
 ```powershell
 python -m pip install tensorflowjs==4.22.0 --no-deps
 python -m pip install tf-keras==2.20.1 tensorflow-hub jax jaxlib "setuptools<81"
-python export_tfjs.py --model model\electronics.keras --labels model\labels.json --output model\tfjs
+python export_tfjs.py --model model\electronics.keras --labels model\labels.json --output model\tfjs\mouse-correction
+Copy-Item model\training-report.json model\tfjs\mouse-correction\training-report.json
 ```
 
 The training data and large source archives are not included in the Git repository. Download them from the cited dataset records and keep their attribution with any redistributed model or data-derived work.
 
 ## Classification redevelopment
 
-The source audit, the 24-class target taxonomy, dataset research, and phased implementation tracker are in [`classification/`](classification/AUDIT_REPORT.md). Training archives are intentionally excluded from Git. The current model remains the shipped model until a leakage-aware evaluation supports replacing it.
+The source audit, the 24-class target taxonomy, dataset research, and phased implementation tracker are in [`classification/`](classification/AUDIT_REPORT.md). Training archives and the personal correction photo are intentionally excluded from Git. The browser-ready model and its report are included under `model/tfjs/mouse-correction/` and are loaded directly by the app.
 
 ## Training data and attribution
 

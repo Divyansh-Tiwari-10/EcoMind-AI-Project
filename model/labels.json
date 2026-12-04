@@ -14,7 +14,7 @@
     "Smartwatch",
     "Speaker"
   ],
-  "minimumConfidence": 0.35,
+  "minimumConfidence": 0.5,
   "imageSize": [
     192,
     192
