@@ -1,0 +1,328 @@
+{
+  "dataset": "Electronic Accessories Classification Dataset and E-Tadweer Image Dataset; original images only",
+  "seed": 2026,
+  "image_size": [
+    192,
+    192
+  ],
+  "classes": [
+    "Battery",
+    "Cable",
+    "Charger",
+    "Game controller",
+    "Headphones",
+    "Keyboard",
+    "Laptop",
+    "Monitor",
+    "Mouse",
+    "Pcb",
+    "Smartphone",
+    "Smartwatch",
+    "Speaker"
+  ],
+  "source_counts": {
+    "Battery": 1452,
+    "Cable": 183,
+    "Charger": 408,
+    "Game controller": 415,
+    "Headphones": 414,
+    "Keyboard": 1028,
+    "Laptop": 939,
+    "Monitor": 389,
+    "Mouse": 1510,
+    "Pcb": 1201,
+    "Smartphone": 1518,
+    "Smartwatch": 429,
+    "Speaker": 410
+  },
+  "split": {
+    "train": 7210,
+    "validation": 1543,
+    "test": 1520
+  },
+  "test_accuracy": 0.9467105263157894,
+  "test_macro_f1": 0.9302774042142888,
+  "test_confusion_matrix": [
+    [
+      217,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      25,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      50,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      2,
+      2
+    ],
+    [
+      0,
+      0,
+      1,
+      55,
+      2,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      2,
+      1
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      56,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      150,
+      2,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      0,
+      0,
+      7,
+      120,
+      5,
+      1,
+      0,
+      6,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      47,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      223,
+      0,
+      0,
+      1,
+      0
+    ],
+    [
+      2,
+      2,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      173,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      0,
+      0,
+      3,
+      6,
+      1,
+      0,
+      0,
+      214,
+      0,
+      3
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      2,
+      0,
+      0,
+      0,
+      2,
+      0,
+      1,
+      58,
+      1
+    ],
+    [
+      0,
+      0,
+      1,
+      0,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2,
+      51
+    ]
+  ],
+  "test_per_class": {
+    "Battery": {
+      "precision": 0.9774774774774775,
+      "recall": 0.9954128440366973,
+      "f1": 0.9863636363636363,
+      "support": 218
+    },
+    "Cable": {
+      "precision": 0.8928571428571429,
+      "recall": 0.9259259259259259,
+      "f1": 0.9090909090909091,
+      "support": 27
+    },
+    "Charger": {
+      "precision": 0.9090909090909091,
+      "recall": 0.8928571428571429,
+      "f1": 0.9009009009009009,
+      "support": 56
+    },
+    "Game controller": {
+      "precision": 1.0,
+      "recall": 0.8870967741935484,
+      "f1": 0.9401709401709402,
+      "support": 62
+    },
+    "Headphones": {
+      "precision": 0.9333333333333333,
+      "recall": 0.9491525423728814,
+      "f1": 0.9411764705882353,
+      "support": 59
+    },
+    "Keyboard": {
+      "precision": 0.8982035928143712,
+      "recall": 0.9803921568627451,
+      "f1": 0.9375000000000001,
+      "support": 153
+    },
+    "Laptop": {
+      "precision": 0.9302325581395349,
+      "recall": 0.8571428571428571,
+      "f1": 0.8921933085501857,
+      "support": 140
+    },
+    "Monitor": {
+      "precision": 0.8867924528301887,
+      "recall": 0.94,
+      "f1": 0.912621359223301,
+      "support": 50
+    },
+    "Mouse": {
+      "precision": 0.9780701754385965,
+      "recall": 0.9867256637168141,
+      "f1": 0.9823788546255506,
+      "support": 226
+    },
+    "Pcb": {
+      "precision": 0.9942528735632183,
+      "recall": 0.9611111111111111,
+      "f1": 0.9774011299435029,
+      "support": 180
+    },
+    "Smartphone": {
+      "precision": 0.9596412556053812,
+      "recall": 0.9385964912280702,
+      "f1": 0.9490022172949001,
+      "support": 228
+    },
+    "Smartwatch": {
+      "precision": 0.8656716417910447,
+      "recall": 0.90625,
+      "f1": 0.8854961832061069,
+      "support": 64
+    },
+    "Speaker": {
+      "precision": 0.864406779661017,
+      "recall": 0.8947368421052632,
+      "f1": 0.8793103448275862,
+      "support": 57
+    }
+  },
+  "minimum_confidence": 0.35,
+  "validation_coverage_at_threshold": 0.9993519118600129,
+  "accepted_test_accuracy_at_threshold": 0.9466754443712969,
+  "test_original_images": 1543,
+  "test_exact_duplicate_images_excluded": 23,
+  "test_coverage_at_threshold": 0.9993421052631579
+}

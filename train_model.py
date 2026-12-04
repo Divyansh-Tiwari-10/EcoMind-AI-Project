@@ -1,0 +1,219 @@
+"""Train and evaluate EcoMind's electronics image classifier.
+
+Usage:
+  python train_model.py --data "PATH/TO/Dataset/Original" --output model
+
+Only the dataset's Original images are split into train/validation/test sets.
+The dataset's pre-generated Augmented directory is intentionally excluded to
+avoid leakage from transformed copies of the same source photos.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import random
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import tensorflow as tf
+
+SEED = 2026
+IMAGE_SIZE = (192, 192)
+BATCH_SIZE = 24
+
+
+ALIASES = {
+    "smartphone": "Smartphone", "mobile phone": "Smartphone", "mobile": "Smartphone",
+    "game-controller": "Game controller", "game controller": "Game controller",
+    "headphone": "Headphones", "headphones": "Headphones",
+}
+
+
+def split_by_class(data_roots):
+    grouped = {}
+    for data_root in data_roots:
+        for folder in data_root.iterdir():
+            if not folder.is_dir():
+                continue
+            key = folder.name.strip().lower().replace("_", " ")
+            canonical = ALIASES.get(key, folder.name.replace("-", " ").strip().title())
+            grouped.setdefault(canonical, []).append(folder)
+    classes = sorted(grouped)
+    if len(classes) < 2:
+        raise SystemExit(f"Expected class folders under {data_root}; found {classes}")
+    file_hashes = {}
+    hash_labels = {}
+    for name in classes:
+        files = sorted(p for folder in grouped[name] for p in folder.rglob("*") if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"})
+        for path in files:
+            digest = hashlib.sha256(path.read_bytes()).digest()
+            file_hashes[path] = digest
+            hash_labels.setdefault(digest, set()).add(name)
+    ambiguous = {digest for digest, labels in hash_labels.items() if len(labels) > 1}
+    seen, duplicate_removed, ambiguous_removed = set(), 0, 0
+    deduplicated = {}
+    for name in classes:
+        unique = []
+        for path in sorted(p for folder in grouped[name] for p in folder.rglob("*") if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}):
+            digest = file_hashes[path]
+            if digest in ambiguous:
+                ambiguous_removed += 1
+            elif digest in seen:
+                duplicate_removed += 1
+            else:
+                seen.add(digest)
+                unique.append(path)
+        deduplicated[name] = unique
+    unique_files = {name: paths for name, paths in deduplicated.items()}
+    train, validation, test = [], [], []
+    counts = {}
+    for label, name in enumerate(classes):
+        files = unique_files[name]
+        random.Random(SEED + label).shuffle(files)
+        if len(files) < 10:
+            raise SystemExit(f"Too few original images for {name}: {len(files)}")
+        n_test = max(1, round(len(files) * .15))
+        n_val = max(1, round(len(files) * .15))
+        test.extend((str(p), label) for p in files[:n_test])
+        validation.extend((str(p), label) for p in files[n_test:n_test+n_val])
+        train.extend((str(p), label) for p in files[n_test+n_val:])
+        counts[name] = len(files)
+    rng = random.Random(SEED)
+    for part in (train, validation, test):
+        rng.shuffle(part)
+    return classes, counts, train, validation, test, {
+        "same_class_duplicates_removed": duplicate_removed,
+        "cross_class_duplicate_images_removed": ambiguous_removed,
+    }
+
+
+def make_dataset(rows, training=False):
+    paths = [r[0] for r in rows]
+    labels = [r[1] for r in rows]
+    ds = tf.data.Dataset.from_tensor_slices((paths, labels))
+    if training:
+        ds = ds.shuffle(len(rows), seed=SEED, reshuffle_each_iteration=True)
+
+    def load(path, label):
+        image = tf.io.read_file(path)
+        image = tf.io.decode_image(image, channels=3, expand_animations=False)
+        image.set_shape((None, None, 3))
+        image = tf.image.resize(image, IMAGE_SIZE, antialias=True)
+        image = tf.cast(image, tf.float32)
+        if training:
+            image = tf.image.random_flip_left_right(image, seed=SEED)
+            image = tf.image.random_brightness(image, max_delta=12.0, seed=SEED)
+            image = tf.image.random_contrast(image, lower=.85, upper=1.15, seed=SEED)
+        return image, label
+
+    ds = ds.map(load, num_parallel_calls=tf.data.AUTOTUNE)
+    return ds.batch(BATCH_SIZE).prefetch(tf.data.AUTOTUNE)
+
+
+def classification_metrics(y_true, y_pred, classes):
+    matrix = np.zeros((len(classes), len(classes)), dtype=int)
+    for actual, predicted in zip(y_true, y_pred):
+        matrix[int(actual), int(predicted)] += 1
+    per_class = {}
+    for i, name in enumerate(classes):
+        tp = int(matrix[i, i])
+        precision = tp / max(1, int(matrix[:, i].sum()))
+        recall = tp / max(1, int(matrix[i, :].sum()))
+        per_class[name] = {"precision": precision, "recall": recall, "f1": 2 * precision * recall / max(1e-12, precision + recall), "support": int(matrix[i, :].sum())}
+    return matrix.tolist(), per_class
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--data", required=True, type=Path, nargs="+", help="One or more dataset Original folders")
+    parser.add_argument("--output", type=Path, default=Path("model"))
+    parser.add_argument("--head-epochs", type=int, default=10)
+    parser.add_argument("--fine-tune-epochs", type=int, default=5)
+    args = parser.parse_args()
+    tf.keras.utils.set_random_seed(SEED)
+    args.output.mkdir(parents=True, exist_ok=True)
+    classes, counts, train_rows, val_rows, test_rows, duplicate_stats = split_by_class([p.resolve() for p in args.data])
+    print(f"Classes: {classes}")
+    print(f"Original images: {sum(counts.values())}; train {len(train_rows)}, validation {len(val_rows)}, test {len(test_rows)}")
+
+    base = tf.keras.applications.MobileNetV2(input_shape=(*IMAGE_SIZE, 3), include_top=False, weights="imagenet")
+    base.trainable = False
+    inputs = tf.keras.Input(shape=(*IMAGE_SIZE, 3), name="image")
+    x = tf.keras.applications.mobilenet_v2.preprocess_input(inputs)
+    x = base(x, training=False)
+    x = tf.keras.layers.GlobalAveragePooling2D()(x)
+    x = tf.keras.layers.Dropout(.3)(x)
+    outputs = tf.keras.layers.Dense(len(classes), activation="softmax", name="device_probabilities")(x)
+    model = tf.keras.Model(inputs, outputs, name="ecomind_electronics")
+    train_ds = make_dataset(train_rows, training=True)
+    val_ds = make_dataset(val_rows)
+    test_ds = make_dataset(test_rows)
+    callbacks = [
+        tf.keras.callbacks.EarlyStopping(monitor="val_accuracy", patience=3, restore_best_weights=True),
+        tf.keras.callbacks.ModelCheckpoint(args.output / "best.keras", monitor="val_accuracy", save_best_only=True),
+    ]
+    model.compile(optimizer=tf.keras.optimizers.Adam(1e-3), loss="sparse_categorical_crossentropy", metrics=["accuracy"])
+    model.fit(train_ds, validation_data=val_ds, epochs=args.head_epochs, callbacks=callbacks, shuffle=False)
+
+    # Fine-tune the top feature layers at a much smaller learning rate.
+    base.trainable = True
+    for layer in base.layers[:-35]:
+        layer.trainable = False
+    for layer in base.layers:
+        if isinstance(layer, tf.keras.layers.BatchNormalization):
+            layer.trainable = False
+    model.compile(optimizer=tf.keras.optimizers.Adam(1e-5), loss="sparse_categorical_crossentropy", metrics=["accuracy"])
+    model.fit(train_ds, validation_data=val_ds, epochs=args.fine_tune_epochs, callbacks=callbacks, shuffle=False)
+    model = tf.keras.models.load_model(args.output / "best.keras")
+
+    y_true, probabilities = [], []
+    for images, labels in test_ds:
+        probabilities.extend(model.predict(images, verbose=0))
+        y_true.extend(labels.numpy().tolist())
+    probs = np.asarray(probabilities)
+    predicted = probs.argmax(axis=1)
+    matrix, per_class = classification_metrics(y_true, predicted, classes)
+    top1 = float(np.mean(predicted == np.asarray(y_true)))
+    # Conservative operating threshold: select the lowest validation confidence
+    # threshold whose accepted predictions are at least 80% correct, if attainable.
+    val_true, val_probs = [], []
+    for images, labels in val_ds:
+        val_probs.extend(model.predict(images, verbose=0))
+        val_true.extend(labels.numpy().tolist())
+    val_probs = np.asarray(val_probs)
+    val_pred = val_probs.argmax(axis=1)
+    val_conf = val_probs.max(axis=1)
+    threshold = .55
+    for candidate in np.arange(.35, .91, .01):
+        accepted = val_conf >= candidate
+        if accepted.any() and np.mean(val_pred[accepted] == np.asarray(val_true)[accepted]) >= .80:
+            threshold = float(candidate)
+            break
+    accepted = probs.max(axis=1) >= threshold
+    report = {
+        "dataset": "Electronic Accessories Classification Dataset and E-Tadweer Image Dataset; original images only",
+        "seed": SEED,
+        "image_size": list(IMAGE_SIZE),
+        "classes": classes,
+        "source_counts": counts,
+        "duplicate_images_removed_before_split": duplicate_stats,
+        "split": {"train": len(train_rows), "validation": len(val_rows), "test": len(test_rows)},
+        "test_accuracy": top1,
+        "test_macro_f1": float(np.mean([m["f1"] for m in per_class.values()])),
+        "test_confusion_matrix": matrix,
+        "test_per_class": per_class,
+        "minimum_confidence": threshold,
+        "confidence_target_accuracy": .80,
+        "validation_coverage_at_threshold": float(accepted.mean()),
+        "accepted_test_accuracy_at_threshold": float(np.mean(predicted[accepted] == np.asarray(y_true)[accepted])) if accepted.any() else None,
+    }
+    model.save(args.output / "electronics.keras")
+    (args.output / "labels.json").write_text(json.dumps({"classes": classes, "minimumConfidence": threshold, "imageSize": list(IMAGE_SIZE)}, indent=2), encoding="utf-8")
+    (args.output / "training-report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(json.dumps({k: report[k] for k in ("test_accuracy", "test_macro_f1", "minimum_confidence", "validation_coverage_at_threshold")}, indent=2))
+
+
+if __name__ == "__main__":
+    main()
