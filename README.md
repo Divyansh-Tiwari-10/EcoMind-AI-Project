@@ -13,7 +13,9 @@ Python packages and an API key are not needed to run the app. TensorFlow.js and 
 
 ## Electronics model
 
-The app fine-tunes an ImageNet-pretrained MobileNetV2 on 13 electronics and e-waste classes: battery, cable, charger, game controller, headphones, keyboard, laptop, monitor, mouse, PCB, smartphone, smartwatch, and speaker. It shows the most likely classes and abstains with “Not sure yet” below the confidence threshold measured on validation data. Confirm or correct the item before using the plan.
+The app fine-tunes an ImageNet-pretrained MobileNetV2 on 13 electronics and e-waste classes: battery, cable, charger, game controller, headphones, keyboard, laptop, monitor, mouse, PCB, smartphone, smartwatch, and speaker. It also runs a second, on-device COCO-SSD object detector before classification: detected people/faces and common non-electronic objects are rejected, while detected electronics are cropped before classification to reduce background influence. Both models run in the browser; photographs are not uploaded. This screening catches common out-of-scope objects but cannot guarantee rejection of every unfamiliar object. Confirm or correct the item before using the plan.
+
+Tablet / smart tab is available as a device choice for tailored advice. The bundled specialist classifier does not yet have a separate tablet class: when the object detector sees a mobile device, the result explicitly asks the user to distinguish phone from tablet. Do not report tablet-specific model accuracy until a representative tablet class has been collected, trained, and evaluated on held-out tablet photos. The trainer can now expand the existing classifier head while copying its existing class weights when a new class folder is added; all old classes still need their labeled training images present during retraining.
 
 ## Get a useful action plan
 

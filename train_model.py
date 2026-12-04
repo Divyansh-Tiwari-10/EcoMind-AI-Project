@@ -26,6 +26,7 @@ BATCH_SIZE = 24
 
 ALIASES = {
     "smartphone": "Smartphone", "mobile phone": "Smartphone", "mobile": "Smartphone",
+    "tablet": "Tablet", "tablet computer": "Tablet", "smart tablet": "Tablet", "smart tab": "Tablet",
     "game-controller": "Game controller", "game controller": "Game controller",
     "headphone": "Headphones", "headphones": "Headphones",
 }
@@ -142,11 +143,37 @@ def main():
     print(f"Classes: {classes}")
     print(f"Original images: {sum(counts.values())}; train {len(train_rows)}, validation {len(val_rows)}, test {len(test_rows)}")
 
+    new_head = False
     if args.initial_model:
-        model = tf.keras.models.load_model(args.initial_model, compile=False)
-        base = model.get_layer("mobilenetv2_1.00_192")
-        if model.output_shape[-1] != len(classes):
-            raise SystemExit("Initial model output classes do not match the current dataset")
+        source_model = tf.keras.models.load_model(args.initial_model, compile=False)
+        base = source_model.get_layer("mobilenetv2_1.00_192")
+        source_labels = args.initial_model.with_name("labels.json")
+        if not source_labels.is_file():
+            raise SystemExit(f"Cannot safely remap the initial model classes without {source_labels}")
+        old_classes = json.loads(source_labels.read_text(encoding="utf-8"))["classes"]
+        if len(old_classes) != source_model.output_shape[-1]:
+            raise SystemExit("Initial model labels do not match its output layer")
+        if old_classes == classes:
+            model = source_model
+        else:
+            inputs = tf.keras.Input(shape=(*IMAGE_SIZE, 3), name="image")
+            x = tf.keras.applications.mobilenet_v2.preprocess_input(inputs)
+            x = base(x, training=False)
+            x = tf.keras.layers.GlobalAveragePooling2D(name="global_average_pooling2d")(x)
+            x = tf.keras.layers.Dropout(.3, name="dropout")(x)
+            head = tf.keras.layers.Dense(len(classes), activation="softmax", name="device_probabilities")
+            outputs = head(x)
+            model = tf.keras.Model(inputs, outputs, name="ecomind_electronics")
+            old_weights, old_bias = source_model.get_layer("device_probabilities").get_weights()
+            new_weights, new_bias = head.get_weights()
+            for old_index, class_name in enumerate(old_classes):
+                if class_name in classes:
+                    new_index = classes.index(class_name)
+                    new_weights[:, new_index] = old_weights[:, old_index]
+                    new_bias[new_index] = old_bias[old_index]
+            head.set_weights([new_weights, new_bias])
+            base.trainable = False
+            new_head = True
     else:
         base = tf.keras.applications.MobileNetV2(input_shape=(*IMAGE_SIZE, 3), include_top=False, weights="imagenet")
         base.trainable = False
@@ -170,7 +197,7 @@ def main():
         tf.keras.callbacks.EarlyStopping(monitor="val_accuracy", patience=3, restore_best_weights=True),
         tf.keras.callbacks.ModelCheckpoint(args.output / "best.keras", monitor="val_accuracy", save_best_only=True),
     ]
-    if not args.initial_model:
+    if not args.initial_model or new_head:
         model.compile(optimizer=tf.keras.optimizers.Adam(1e-3), loss="sparse_categorical_crossentropy", metrics=["accuracy"])
         model.fit(train_ds, validation_data=val_ds, epochs=args.head_epochs, callbacks=callbacks, shuffle=False)
 
@@ -194,7 +221,7 @@ def main():
     matrix, per_class = classification_metrics(y_true, predicted, classes)
     top1 = float(np.mean(predicted == np.asarray(y_true)))
     # Conservative operating threshold: select the lowest validation confidence
-    # threshold whose accepted predictions are at least 80% correct, if attainable.
+    # threshold whose accepted predictions are at least 90% correct, if attainable.
     val_true, val_probs = [], []
     for images, labels in val_ds:
         val_probs.extend(model.predict(images, verbose=0))
@@ -203,9 +230,9 @@ def main():
     val_pred = val_probs.argmax(axis=1)
     val_conf = val_probs.max(axis=1)
     threshold = .55
-    for candidate in np.arange(.35, .91, .01):
+    for candidate in np.arange(.50, .96, .01):
         accepted = val_conf >= candidate
-        if accepted.any() and np.mean(val_pred[accepted] == np.asarray(val_true)[accepted]) >= .80:
+        if accepted.any() and np.mean(val_pred[accepted] == np.asarray(val_true)[accepted]) >= .90:
             threshold = float(candidate)
             break
     val_accepted = val_conf >= threshold
@@ -225,7 +252,7 @@ def main():
         "test_confusion_matrix": matrix,
         "test_per_class": per_class,
         "minimum_confidence": threshold,
-        "confidence_target_accuracy": .80,
+        "confidence_target_accuracy": .90,
         "validation_coverage_at_threshold": float(val_accepted.mean()),
         "test_coverage_at_threshold": float(accepted.mean()),
         "accepted_test_accuracy_at_threshold": float(np.mean(predicted[accepted] == np.asarray(y_true)[accepted])) if accepted.any() else None,
