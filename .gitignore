@@ -1,0 +1,10 @@
+# Keep raw source imagery and experimental outputs out of the public website repo.
+classification/backups/
+classification/dataset/raw/
+classification/dataset/processed/
+classification/dataset/train/
+classification/dataset/validation/
+classification/dataset/test/
+classification/results/
+classification/models/
+__pycache__/

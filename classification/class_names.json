@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "imageSize": [192, 192],
+  "classes": [
+    "Battery",
+    "Cable",
+    "Charger",
+    "Game controller",
+    "Headphones",
+    "Keyboard",
+    "Laptop",
+    "Monitor",
+    "Mouse",
+    "Pcb",
+    "Smartphone",
+    "Smartwatch",
+    "Speaker"
+  ],
+  "note": "This is the current trained model's ordered output list. Planned taxonomy classes are documented separately and are not supported until trained and evaluated."
+}

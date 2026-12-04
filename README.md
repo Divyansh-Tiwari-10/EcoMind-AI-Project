@@ -23,9 +23,9 @@ Open **Repair & Care** from the sidebar for the full-size, step-by-step plan. Af
 
 If the predicted item is wrong, choose the correct class and select **Use this item type**. You can then download that confirmed photo as a labeled training example. This is opt-in: the photo is not uploaded. Add only examples you have correctly labeled to the corresponding class folder when you next train the model.
 
-The training script makes deterministic, class-stratified splits from original images: 70% train, 15% validation, and 15% test. It excludes pre-augmented copies and removes exact duplicate or ambiguous images before splitting. It reports test accuracy, macro F1, per-class precision/recall, a confusion matrix, and confidence-threshold coverage in `model/training-report.json`. `--class-balance 0.5` moderately increases the training influence of classes with fewer examples, and `--initial-model model/electronics.keras` fine-tunes an existing EcoMind model instead of downloading ImageNet weights again. Keep the same held-out benchmark when comparing models; only replace the shipped model if the comparison supports it.
+The training script uses the ordered class list in `classification/class_names.json` and makes deterministic, class-stratified splits from original images: 70% train, 15% validation, and 15% test. It excludes pre-augmented copies and removes exact duplicate or ambiguous images before splitting. It reports test accuracy, macro F1, per-class precision/recall, a confusion matrix, and confidence-threshold coverage in `model/training-report.json`. `--class-balance 0.5` moderately increases the training influence of classes with fewer examples, and `--initial-model model/electronics.keras` fine-tunes an existing EcoMind model instead of downloading ImageNet weights again. The exporter and browser check that their class order matches the canonical list. Before adding a class, update the manifest and collect reviewed images for every active class.
 
-Current held-out results: **96.3% top-1 accuracy** and **95.2% macro F1** on 1,530 held-out photos. Recall was 96.9% for smartphones, 100% for mice, 96.7% for headphones (including earphones), and 96.4% for laptops in this split. On this same split, the previous model scored 96.1% accuracy and 95.1% macro F1. These are benchmark results; they do not guarantee a correct label for every real-world photo.
+The checked-in report records **96.3% top-1 accuracy** and **95.2% macro F1** on a 1,530-image random holdout. It removes exact duplicates, but does not group near-duplicates or images by source/product before splitting. Treat these as the report's internal benchmark, not a verified estimate of real-world accuracy; re-evaluate on source/product-grouped data before using it as an accuracy claim. It covers 13 known classes only and contains no measured unknown-object false-acceptance score. Tablets are not a separate class, and earphones are merged with headphones.
 
 ## Re-train
 
@@ -53,6 +53,10 @@ python export_tfjs.py --model model\electronics.keras --labels model\labels.json
 ```
 
 The training data and large source archives are not included in the Git repository. Download them from the cited dataset records and keep their attribution with any redistributed model or data-derived work.
+
+## Classification redevelopment
+
+The source audit, the 24-class target taxonomy, dataset research, and phased implementation tracker are in [`classification/`](classification/AUDIT_REPORT.md). Training archives are intentionally excluded from Git. The current model remains the shipped model until a leakage-aware evaluation supports replacing it.
 
 ## Training data and attribution
 

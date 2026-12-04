@@ -32,7 +32,7 @@ ALIASES = {
 }
 
 
-def split_by_class(data_roots):
+def split_by_class(data_roots, expected_classes):
     grouped = {}
     for data_root in data_roots:
         for folder in data_root.iterdir():
@@ -41,7 +41,12 @@ def split_by_class(data_roots):
             key = folder.name.strip().lower().replace("_", " ")
             canonical = ALIASES.get(key, folder.name.replace("-", " ").strip().title())
             grouped.setdefault(canonical, []).append(folder)
-    classes = sorted(grouped)
+    discovered_classes = sorted(grouped)
+    classes = list(expected_classes)
+    missing = sorted(set(classes) - set(discovered_classes))
+    unexpected = sorted(set(discovered_classes) - set(classes))
+    if missing or unexpected:
+        raise SystemExit(f"Dataset classes must match classification/class_names.json. Missing: {missing}; unexpected: {unexpected}")
     if len(classes) < 2:
         raise SystemExit(f"Expected class folders under {data_root}; found {classes}")
     file_hashes = {}
@@ -129,6 +134,7 @@ def classification_metrics(y_true, y_pred, classes):
 
 
 def main():
+    global IMAGE_SIZE
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", required=True, type=Path, nargs="+", help="One or more dataset Original folders")
     parser.add_argument("--output", type=Path, default=Path("model"))
@@ -136,10 +142,19 @@ def main():
     parser.add_argument("--fine-tune-epochs", type=int, default=5)
     parser.add_argument("--class-balance", type=float, default=0.0, help="Weight rare classes by inverse frequency raised to this power (0 disables weighting)")
     parser.add_argument("--initial-model", type=Path, help="Continue training from a compatible saved EcoMind Keras model")
+    parser.add_argument("--class-names", type=Path, default=Path("classification/class_names.json"), help="Canonical ordered class list")
     args = parser.parse_args()
     tf.keras.utils.set_random_seed(SEED)
     args.output.mkdir(parents=True, exist_ok=True)
-    classes, counts, train_rows, val_rows, test_rows, duplicate_stats = split_by_class([p.resolve() for p in args.data])
+    class_config = json.loads(args.class_names.read_text(encoding="utf-8"))
+    expected_classes = class_config.get("classes")
+    if not isinstance(expected_classes, list) or len(expected_classes) < 2 or len(set(expected_classes)) != len(expected_classes):
+        raise SystemExit(f"{args.class_names} must contain at least two unique ordered class names")
+    image_size = class_config.get("imageSize", list(IMAGE_SIZE))
+    if not isinstance(image_size, list) or len(image_size) != 2 or any(not isinstance(side, int) or side < 1 for side in image_size):
+        raise SystemExit(f"{args.class_names} must define imageSize as two positive integers")
+    IMAGE_SIZE = tuple(image_size)
+    classes, counts, train_rows, val_rows, test_rows, duplicate_stats = split_by_class([p.resolve() for p in args.data], expected_classes)
     print(f"Classes: {classes}")
     print(f"Original images: {sum(counts.values())}; train {len(train_rows)}, validation {len(val_rows)}, test {len(test_rows)}")
 
